@@ -8,6 +8,17 @@ const NAME = "cookie_consent";
 // The CNIL recommends keeping a consent choice for about six months.
 const MAX_AGE = 60 * 60 * 24 * 182;
 const EVENT = "cookie-consent-change";
+const OPEN_EVENT = "cookie-preferences-open";
+
+/** Ouvre la fenêtre des préférences cookies (bouton de la barre d'outils). */
+export function openCookiePreferences() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+export function onOpenCookiePreferences(listener: () => void) {
+  window.addEventListener(OPEN_EVENT, listener);
+  return () => window.removeEventListener(OPEN_EVENT, listener);
+}
 
 export type Consent = { version: number; easterEgg: boolean; decidedAt: string };
 
