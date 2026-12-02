@@ -1,77 +1,45 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Image from "next/image";
 import gsap from "gsap";
 
-import ProjectsGrid, { Project } from "@/components/ProjectsGrid";
+import ProjectsGrid, { type Project } from "@/components/ProjectsGrid";
 import projects from "@/data/projects";
-import GsapReveal from "@/components/GsapReveal";
-
-/* ── Types ─────────────────────────────────────────────────────────────── */
-interface RevealPayload {
-  project: Project;
-  originRect: DOMRect;
-}
+import SectionHeading from "@/components/fx/SectionHeading";
 
 /* ══════════════════════════════════════════════════════════════════════════
-   ProjectsSection
+   ProjectsSection — un clic sur une tuile ouvre le panneau de détail de la
+   constellation ; la modale ci-dessous sert de galerie, ouverte depuis ce panneau.
 ══════════════════════════════════════════════════════════════════════════ */
 export default function ProjectsSection() {
-  const [payload, setPayload] = useState<RevealPayload | null>(null);
-
-  const handleReveal = useCallback((project: Project, originRect: DOMRect) => {
-    setPayload(current => current ?? { project, originRect });
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setPayload(null);
-  }, []);
-
   return (
     <section className="flex flex-col flex-1 pt-4">
-      <GsapReveal>
-        <header className="mb-6">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-            Projets
-          </h2>
-          <p className="mt-2 text-sm text-foreground/75 max-w-xl">
-            Une sélection de projets perso et pro autour du web moderne,
-            des APIs et d&apos;interfaces animées.
-          </p>
-        </header>
-      </GsapReveal>
+      <SectionHeading index="02" kicker="Réalisations" title="Projets">
+        Une sélection de projets perso et pro autour du web moderne,
+        des APIs et d&apos;interfaces animées.
+      </SectionHeading>
 
-      <div className="mt-6 flex-1">
-        <ProjectsGrid
-          projects={projects}
-          onRevealProject={handleReveal}
-        />
+      <div className="flex-1">
+        <ProjectsGrid projects={projects} />
       </div>
-
-      {payload && typeof document !== "undefined" && createPortal(
-        <ProjectDetailModal
-          project={payload.project}
-          originRect={payload.originRect}
-          onClose={handleClose}
-        />,
-        document.body
-      )}
     </section>
   );
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   ProjectDetailModal  –  cinematic expand + Matrix glitch + image carousel
+   ProjectDetailModal  –  éclatement en tuiles + balayage néon + carrousel
 ══════════════════════════════════════════════════════════════════════════ */
-function ProjectDetailModal({
+export function ProjectDetailModal({
   project,
   originRect,
+  returnFocus,
   onClose,
 }: {
   project: Project;
   originRect: DOMRect;
+  /** Élément qui retrouve le focus à la fermeture (sinon : l'élément actif à l'ouverture). */
+  returnFocus?: HTMLElement;
   onClose: () => void;
 }) {
   const backdropRef = useRef<HTMLDivElement | null>(null);
@@ -83,6 +51,46 @@ function ProjectDetailModal({
   const cardRef = useRef<HTMLDivElement>(null);
   const imageRegionRef = useRef<HTMLDivElement>(null);
   const openTimeline = useRef<gsap.core.Timeline | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  // Gestion du focus : focus sur « Fermer » à l'ouverture, piège du focus (Tab / Maj+Tab),
+  // retour au déclencheur (« Voir la galerie ») à la fermeture.
+  useEffect(() => {
+    const opener = returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    // Mouvement réduit : la carte est visible tout de suite, focus sur « Fermer ».
+    // Sinon la carte est masquée pendant l'animation (un bouton masqué perdrait le focus) :
+    // le focus va au conteneur, puis sur « Fermer » à la fin de l'ouverture (onComplete).
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) closeButtonRef.current?.focus({ preventScroll: true });
+    else dialogRef.current?.focus({ preventScroll: true });
+    const trap = (event: KeyboardEvent) => {
+      const root = dialogRef.current;
+      if (event.key !== "Tab" || !root) return;
+      const focusable = Array.from(
+        root.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])"),
+      ).filter((el) => !el.closest("[aria-hidden='true'], [inert]") && el.offsetParent !== null && getComputedStyle(el).visibility !== "hidden");
+      // Pendant l'animation d'ouverture rien n'est encore focusable : on bloque la sortie vers la page.
+      if (!focusable.length) { event.preventDefault(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!root.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", trap);
+    return () => {
+      document.removeEventListener("keydown", trap);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+    // `returnFocus` est fixé pour toute la vie de la galerie : l'effet ne tourne qu'au montage.
+  }, [returnFocus]);
 
   // Carousel state
   const images = (project.images && project.images.length > 0)
@@ -198,7 +206,13 @@ function ProjectDetailModal({
         backgroundPosition: `${-col * originRect.width / columns}px ${-row * originRect.height / rows}px`,
       });
     });
-    const tl = gsap.timeline();
+    // Fin de l'animation d'ouverture : la carte est visible, on peut y placer le focus.
+    const tl = gsap.timeline({
+      onComplete: () => {
+        const active = document.activeElement;
+        if (active === dialogRef.current || !dialogRef.current?.contains(active)) closeButtonRef.current?.focus({ preventScroll: true });
+      },
+    });
     openTimeline.current = tl;
     if (reduced) {
       gsap.set(shards, { autoAlpha: 0 });
@@ -256,6 +270,8 @@ function ProjectDetailModal({
     const backdrop = backdropRef.current;
     const glitch = glitchRef.current;
     if (!panel || !backdrop || !glitch) { onClose(); return; }
+    // Mouvement réduit : fermeture immédiate, sans l'animation de découpe.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
 
     const vpW = window.innerWidth;
     const vpH = window.innerHeight;
@@ -284,23 +300,23 @@ function ProjectDetailModal({
   }, [currentIdx, goToSlide]);
 
   return (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={project.titre}>
+    <div ref={dialogRef} tabIndex={-1} data-section="projects" className="fixed inset-0 z-[60] outline-none" role="dialog" aria-modal="true" aria-label={`Galerie : ${project.titre}`}>
       <div ref={shardsRef} className="pointer-events-none absolute inset-0 z-30" style={{ perspective: 1000 }}>
-        {Array.from({ length: 24 }, (_, i) => <div key={i} className="absolute overflow-hidden bg-black" style={{ backfaceVisibility: "hidden" }} />)}
+        {Array.from({ length: 24 }, (_, i) => <div key={i} className="absolute overflow-hidden bg-void shadow-[0_0_0_1px_color-mix(in_oklab,var(--accent)_25%,transparent)]" style={{ backfaceVisibility: "hidden" }} />)}
       </div>
       {/* Dim backdrop */}
       <div
         ref={backdropRef}
-        className="absolute inset-0 bg-black/85 backdrop-blur-sm"
+        className="absolute inset-0 bg-[rgba(0,2,8,0.78)] backdrop-blur-sm"
         onClick={handleClose}
       />
 
-      {/* Matrix glitch scanlines overlay */}
+      {/* Balayage néon (lignes de scan) */}
       <div
         ref={glitchRef}
         className="pointer-events-none absolute inset-0 z-10"
         style={{
-          background: "repeating-linear-gradient(0deg, rgba(250,37,22,0.08) 0px, rgba(250,37,22,0.08) 1px, transparent 1px, transparent 3px)",
+          background: "repeating-linear-gradient(0deg, rgba(255,63,216,0.07) 0px, rgba(255,63,216,0.07) 1px, transparent 1px, transparent 3px)",
           mixBlendMode: "screen",
         }}
       />
@@ -311,17 +327,17 @@ function ProjectDetailModal({
         className="absolute inset-0 z-20 flex items-center justify-center p-6"
         style={{ willChange: "clip-path" }}
       >
-        <div className="absolute inset-0 bg-[#080808]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(9,15,32,0.6),rgba(2,4,10,0.96)_70%)]" />
 
         {/* Modal card — centered, capped size */}
         <div
           ref={cardRef}
           className="relative z-10 w-full max-w-5xl mx-auto max-h-[90dvh] overflow-y-auto"
         >
-          <div className="overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-slate-900/95 to-black shadow-[0_40px_140px_rgba(0,0,0,0.9)]">
+          <div className="glass-strong overflow-hidden rounded-[18px] shadow-[0_40px_140px_rgba(0,0,0,0.9),0_0_60px_-20px_color-mix(in_oklab,var(--accent)_35%,transparent)]">
 
             {/* ── Image carousel ──────────────────────────────────── */}
-            <div ref={imageRegionRef} className="relative bg-black" style={{ aspectRatio: "16/9" }}>
+            <div ref={imageRegionRef} className="relative bg-void" style={{ aspectRatio: "16/9" }}>
 
               {/* Slides container */}
               <div ref={carouselRef} className="absolute inset-0">
@@ -329,7 +345,7 @@ function ProjectDetailModal({
                   <div key={i} className="absolute inset-0">
                     <Image
                       src={src}
-                      alt={`${project.titre} - screenshot ${i + 1}`}
+                      alt={`${project.titre} — capture ${i + 1}`}
                       fill
                       sizes="(max-width: 1024px) 100vw, 1024px"
                       className="object-contain"
@@ -340,7 +356,7 @@ function ProjectDetailModal({
               </div>
 
               {/* Gradient bottom fade */}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void/70 via-transparent to-transparent" />
 
               {/* Nav arrows */}
               {images.length > 1 && (
@@ -348,7 +364,7 @@ function ProjectDetailModal({
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); goToSlide(currentIdx - 1); }}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-black/60 border border-white/20 text-white hover:border-ember-400/80 hover:text-ember-300 transition-colors"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-void/70 border border-rim text-ink backdrop-blur-md hover:border-rim-hot hover:text-accent transition-colors"
                     aria-label="Image précédente"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
@@ -358,7 +374,7 @@ function ProjectDetailModal({
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); goToSlide(currentIdx + 1); }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-black/60 border border-white/20 text-white hover:border-ember-400/80 hover:text-ember-300 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-void/70 border border-rim text-ink backdrop-blur-md hover:border-rim-hot hover:text-accent transition-colors"
                     aria-label="Image suivante"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
@@ -374,7 +390,7 @@ function ProjectDetailModal({
                         type="button"
                         onClick={(e) => { e.stopPropagation(); goToSlide(i); }}
                         className={`w-2 h-2 rounded-full transition-all duration-200 ${i === currentIdx
-                          ? "bg-ember-400 scale-125"
+                          ? "bg-accent scale-125 shadow-[0_0_8px_var(--accent)]"
                           : "bg-white/40 hover:bg-white/70"
                           }`}
                         aria-label={`Image ${i + 1}`}
@@ -386,10 +402,11 @@ function ProjectDetailModal({
 
               {/* Close button */}
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={handleClose}
-                className="absolute top-4 right-4 z-30 flex items-center justify-center w-9 h-9 rounded-full bg-black/60 border border-white/20 text-white hover:border-ember-400/80 hover:text-ember-300 transition-colors"
-                aria-label="Fermer"
+                className="absolute top-4 right-4 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-void/70 border border-rim text-ink backdrop-blur-md hover:border-rim-hot hover:text-accent transition-colors"
+                aria-label="Fermer la galerie"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
                   <path d="M18 6 6 18M6 6l12 12" />
@@ -400,14 +417,14 @@ function ProjectDetailModal({
             {/* Content */}
             <div ref={contentRef} className="p-5 sm:p-8 space-y-4">
               <div>
-                <h3 className="text-2xl font-bold tracking-tight text-white">{project.titre}</h3>
+                <h3 className="w-fit text-2xl font-semibold tracking-tight text-accent-gradient">{project.titre}</h3>
                 {project.sousTitre && (
-                  <p className="mt-1 text-sm text-foreground/70">{project.sousTitre}</p>
+                  <p className="mt-1 text-sm text-dim">{project.sousTitre}</p>
                 )}
               </div>
 
               {project.description && (
-                <p className="text-sm text-foreground/80 leading-relaxed">{project.description}</p>
+                <p className="text-sm font-light leading-relaxed text-[#CFE0F2]">{project.description}</p>
               )}
 
               {project.tech && project.tech.length > 0 && (
@@ -415,7 +432,7 @@ function ProjectDetailModal({
                   {project.tech.map((t) => (
                     <span
                       key={t}
-                      className="rounded-full bg-ember-500/10 border border-ember-400/40 text-ember-100 px-3 py-1"
+                      className="pill pill-hot py-1 text-ink"
                     >
                       {t}
                     </span>

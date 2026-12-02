@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import ExperienceCard, { type Experience } from "@/components/ExperienceCard";
 import ExperienceTilt from "@/components/ExperienceTilt";
-import WarpField from "@/components/WarpField";
+import { setNexusBoost, setNexusFocus } from "@/lib/nexusSignal";
 import styles from "./ExperienceDeck.module.css";
 
 // Share of each scroll segment where the card rests before the next one flies in.
@@ -32,6 +32,8 @@ export default function ExperienceDeck({ experiences }: { experiences: Experienc
   const grid = useRef<HTMLDivElement>(null);
   const speed = useRef(0);
   const [active, setActive] = useState(0);
+  // Identifiants transmis à la scène 3D pour mettre en avant l'expérience affichée.
+  const ids = experiences.map((exp) => exp.id).join("|");
 
   useEffect(() => {
     const outer = track.current;
@@ -43,6 +45,7 @@ export default function ExperienceDeck({ experiences }: { experiences: Experienc
     let shown = 0;
     let fit = 1;
     let visible = false;
+    const nodeIds = ids.split("|");
 
     const measure = () => {
       const tallest = Math.max(...cards.current.map((card) => card?.offsetHeight ?? 0));
@@ -94,9 +97,12 @@ export default function ExperienceDeck({ experiences }: { experiences: Experienc
       grid.current?.style.setProperty("--grid-shift", `${(current * 420).toFixed(1)}px`);
       const index = Math.round(current);
       if (index !== shown) { shown = index; setActive(index); }
+      if (visible) setNexusFocus(nodeIds[index] ?? null);
+      // La vitesse de défilement accélère les impulsions de la constellation.
+      setNexusBoost(speed.current);
 
       const moving = current !== goal || speed.current > 0.001;
-      if (!moving) speed.current = 0;
+      if (!moving) { speed.current = 0; setNexusBoost(0); }
       frame = visible && moving ? requestAnimationFrame(render) : 0;
       if (!frame) last = 0;
     };
@@ -106,6 +112,7 @@ export default function ExperienceDeck({ experiences }: { experiences: Experienc
     const seen = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) schedule();
+      else { setNexusFocus(null); setNexusBoost(0); }
     });
     seen.observe(outer);
     const sizes = new ResizeObserver(resize);
@@ -118,11 +125,13 @@ export default function ExperienceDeck({ experiences }: { experiences: Experienc
     render(performance.now());
     return () => {
       cancelAnimationFrame(frame);
+      setNexusFocus(null);
+      setNexusBoost(0);
       seen.disconnect();
       sizes.disconnect();
       window.removeEventListener("scroll", schedule);
     };
-  }, [count]);
+  }, [count, ids]);
 
   const current = experiences[active];
 
@@ -133,7 +142,6 @@ export default function ExperienceDeck({ experiences }: { experiences: Experienc
       style={{ height: `${count * 100}dvh`, "--hud-top": `${HUD_TOP}px`, "--hud-bottom": `${HUD_BOTTOM}px` } as CSSProperties}
     >
       <div ref={stage} className={styles.stage}>
-        <WarpField speed={speed} />
         <div ref={grid} className={styles.grid} aria-hidden="true" />
 
         <div className={styles.hud} aria-hidden="true">

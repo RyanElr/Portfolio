@@ -1,75 +1,374 @@
 @import "tailwindcss";
 
+/* ── Jetons Neural Nexus ──────────────────────────────────────────────── */
 :root {
-  --background: #0b0b0b; /* Netflix-like deep dark */
-  --foreground: #efefef;
-  --accent: #e50914; /* Netflix red */
+  --void: #02040a;
+  --ink: #e6f4ff;
+  --dim: #8fa3c0;
+  --faint: #7d8fae;
+  --glass: rgba(9, 15, 32, 0.58);
+  --glass-strong: rgba(9, 15, 32, 0.82);
+  --rim: rgba(130, 190, 255, 0.16);
+  /* Palette reliée aux couleurs de section (src/lib/sectionColors.ts → --c-* sur <html>). */
+  --cyan: var(--c-core);
+  --violet: var(--c-experience);
+  --magenta: var(--c-project);
+  --amber: var(--c-tech);
+  --success: var(--c-contact);
+  --danger: #ff5c7a;
+  --gradient-text: linear-gradient(90deg, var(--cyan), var(--violet) 55%, var(--magenta));
+  color-scheme: dark;
+}
+
+/* Accent de la section courante : animable grâce à @property (valeur initiale = repli seulement). */
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2de2ff;
+}
+:root { --accent: var(--c-core); }
+[data-section="hero"] { --accent: var(--c-core); }
+[data-section="experiences"] { --accent: var(--c-experience); }
+[data-section="projects"] { --accent: var(--c-project); }
+[data-section="contact"] { --accent: var(--c-contact); }
+
+/* Changement de section : l'accent glisse d'une couleur à l'autre. */
+.accent-scope { transition: --accent 700ms ease; }
+@media (prefers-reduced-motion: reduce) { .accent-scope { transition: none; } }
+
+/* Teintes dérivées, recalculées partout où l'accent change. */
+:root,
+[data-section],
+.accent-scope {
+  --rim-hot: color-mix(in oklab, var(--accent) 55%, transparent);
+  --gradient-cta: linear-gradient(90deg, color-mix(in oklab, var(--accent) 16%, transparent), color-mix(in oklab, var(--violet) 14%, transparent));
 }
 
 @theme inline {
-  --color-ember-100: #ffe3de;
-  --color-ember-200: #ffb8ad;
-  --color-ember-300: #ff8374;
-  --color-ember-400: #ff5140;
-  --color-ember-500: #fa2516;
-  --color-ember-600: #cc1b12;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-void: var(--void);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-faint: var(--faint);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-rim: var(--rim);
+  --color-rim-hot: var(--rim-hot);
   --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-amber: var(--amber);
+  --color-cyan: var(--cyan);
+  --color-violet: var(--violet);
+  --color-magenta: var(--magenta);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  /* Alias conservés pour les composants qui utilisent encore background/foreground. */
+  --color-background: var(--void);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-sora), "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b0b0b;
-    --foreground: #efefef;
-    --accent: #e50914;
-  }
+html {
+  background: var(--void);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--font-sora), "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Cibles de focus programmatique (titre du panneau) : pas d'anneau. */
+[tabindex="-1"]:focus-visible { outline: none; }
+
 
 /* Safe area utilities for iOS */
 .pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }
 
-/* Animations */
-@keyframes gradient-pan {
-  0% { transform: translateX(-20%); }
-  50% { transform: translateX(20%); }
-  100% { transform: translateX(-20%); }
+/* Composants dans la couche « components » : les utilitaires Tailwind peuvent les surcharger. */
+@layer components {
+  /* ── Panneaux en verre ────────────────────────────────────────────────── */
+  .glass,
+  .glass-strong {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--rim);
+    border-radius: 14px;
+    box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .glass-strong { background: var(--glass-strong); }
+  .glass-hover { transition: border-color 250ms ease, box-shadow 250ms ease, background-color 250ms ease; }
+  .glass-hover:hover,
+  .glass-hover:focus-visible,
+  .glass-hover:focus-within { border-color: var(--rim-hot); }
+
+  /* Titres en dégradé cyan → violet → magenta. */
+  .text-gradient {
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .text-gradient-shimmer {
+    background: linear-gradient(90deg, var(--cyan), var(--violet) 30%, var(--magenta) 50%, var(--violet) 70%, var(--cyan));
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .text-gradient-shimmer { animation: nexus-shimmer 7s linear infinite; }
+  }
+
+  /* Titre de section en dégradé de sa couleur d'accent. */
+  .text-accent-gradient {
+    background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 45%, #ffffff) 55%, var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Pastilles. */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--rim);
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .pill-hot { border-color: color-mix(in oklab, var(--accent) 35%, transparent); background: color-mix(in oklab, var(--accent) 7%, transparent); }
+
+  /* Témoin lumineux. */
+  .led {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .led-ok { background: var(--success); box-shadow: 0 0 10px var(--success); }
+  @media (prefers-reduced-motion: no-preference) {
+    .led-pulse { animation: nexus-blink 1.6s ease-in-out infinite; }
+  }
+
+  /* Boutons. */
+  .cta,
+  .sbtn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 200ms ease, box-shadow 250ms ease, background 250ms ease, opacity 200ms ease;
+  }
+  .cta {
+    border: 1px solid var(--rim-hot);
+    background: var(--gradient-cta);
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 0%, transparent);
+  }
+  .cta:hover { box-shadow: 0 0 28px -6px color-mix(in oklab, var(--accent) 55%, transparent), inset 0 0 18px -8px rgba(157, 107, 255, 0.6); }
+  .cta:disabled,
+  .sbtn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .sbtn { border: 1px solid var(--rim); background: rgba(255, 255, 255, 0.03); }
+  .sbtn:hover { border-color: var(--rim-hot); }
+  .cta svg,
+  .sbtn svg { width: 17px; height: 17px; flex: none; }
+
+  /* Champs de formulaire. */
+  .field {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--rim);
+    background: rgba(2, 6, 16, 0.55);
+    color: var(--ink);
+    padding: 0.6rem 0.8rem;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+  .field::placeholder { color: var(--faint); }
+  .field:focus { border-color: var(--rim-hot); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 12%, transparent); }
+  .field[aria-invalid="true"] { border-color: rgba(255, 92, 122, 0.7); }
+  .field[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(255, 92, 122, 0.15); }
+
+  /* Vignette radiale sombre sur les bords. */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.6) 100%);
+  }
+
+  /* Libellés de la constellation 3D. */
+  .nexus-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    white-space: nowrap;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+    color: #ddf6ff;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(3, 8, 20, 0.55);
+    border: 1px solid color-mix(in oklab, var(--label-color, var(--cyan)) 32%, transparent);
+    text-shadow: 0 0 8px color-mix(in oklab, var(--label-color, var(--cyan)) 45%, transparent);
+    will-change: transform, opacity;
+    opacity: 0;
+    transition: border-color 200ms ease, background-color 200ms ease;
+  }
+  .nexus-label[data-state="hot"],
+  .nexus-label[data-state="sel"] {
+    border-color: color-mix(in oklab, var(--label-color) 70%, transparent);
+    background: rgba(3, 10, 26, 0.82);
+  }
+  .nexus-label[data-state="sel"] { font-weight: 600; box-shadow: 0 0 14px -4px var(--label-color); }
+  .nexus-label[data-kind="core"] { font-weight: 600; font-size: 13px; }
+
+  /* ── Cartes : bordure lumineuse qui suit la souris + inclinaison 3D ───── */
+  .tilt-perspective { perspective: 1100px; }
+  .tilt-surface {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: translateY(var(--lift, 0px)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    will-change: transform;
+  }
+  /* Pas d'isolation ici : elle aplatirait la 3D (transform-style) des cartes. */
+  .glow-card { position: relative; }
+  /* Anneau dégradé masqué pour ne garder que la bordure, centré sur le pointeur. */
+  .glow-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: radial-gradient(
+      280px circle at var(--light-x, 50%) var(--light-y, 50%),
+      color-mix(in oklab, var(--accent) 95%, transparent),
+      rgba(157, 107, 255, 0.6) 35%,
+      rgba(255, 63, 216, 0.25) 55%,
+      transparent 72%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: var(--shine, 0);
+    transition: opacity 300ms ease;
+  }
+  /* Lueur douce à l'intérieur de la carte. */
+  .glow-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--light-x, 50%) var(--light-y, 50%), color-mix(in oklab, var(--accent) 8%, transparent), transparent 60%);
+    opacity: var(--shine, 0);
+    transition: opacity 300ms ease;
+  }
+  .glow-card > * { position: relative; z-index: 1; }
+  .glow-card:focus-within::after,
+  .glow-card:focus-visible::after { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce), (hover: none) {
+    .tilt-surface { transform: none; will-change: auto; }
+  }
+
+  /* Cartes d'expérience : panneau en verre avec profondeur. */
+  /* Le flou d'arrière-plan ne fonctionne pas en preserve-3d (Chrome) : la face est donc presque opaque. */
+  .experience-card { position: relative; border-radius: 14px; transform-style: preserve-3d; }
+  .experience-card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--accent) 7%, transparent), transparent 55%),
+      radial-gradient(90% 70% at 100% 100%, rgba(157, 107, 255, 0.08), transparent 60%),
+      rgba(6, 10, 24, 0.93);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--rim);
+    box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 300ms ease;
+  }
+  .experience-card:hover .experience-card-face { border-color: color-mix(in oklab, var(--accent) 30%, transparent); }
+  .experience-card-content { position: relative; transform-style: preserve-3d; }
+  .experience-depth-high { transform: translateZ(30px); }
+  .experience-depth-mid { transform: translateZ(20px); }
+  .experience-depth-low { transform: translateZ(10px); }
+  @media (prefers-reduced-motion: reduce), (hover: none) {
+    .experience-depth-high,
+    .experience-depth-mid,
+    .experience-depth-low { transform: none; }
+  }
+
+  /* Masque de mot pour l'animation du titre. */
+  .word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+  }
+  .word-mask > span { display: inline-block; transform-origin: 50% 100%; }
 }
 
-@keyframes fade-up {
-  0% { opacity: 0; transform: translateY(12px); }
-  100% { opacity: 1; transform: translateY(0); }
+/* ── Animations ───────────────────────────────────────────────────────── */
+@keyframes nexus-shimmer {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+@keyframes nexus-blink { 50% { opacity: 0.35; } }
+@keyframes nexus-bob { 50% { transform: translateY(5px); } }
+@keyframes nexus-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nexus-panel-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes nexus-panel-left { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+
+/* Panneau de détail : feuille basse (mobile) ou glissé depuis la droite (bureau). */
+@media (prefers-reduced-motion: no-preference) {
+  .nexus-panel { animation: nexus-panel-up 380ms cubic-bezier(.2, .8, .2, 1); }
+  @media (min-width: 768px) {
+    .nexus-panel { animation-name: nexus-panel-left; }
+  }
 }
 
-@keyframes subtle-float {
-  0% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
-  100% { transform: translateY(0px); }
+@media (prefers-reduced-motion: no-preference) {
+  .animate-bob { animation: nexus-bob 1.8s ease-in-out infinite; }
 }
-
-.animate-gradient-pan {
-  animation: gradient-pan 16s ease-in-out infinite;
-}
-.animate-fade-up {
-  animation: fade-up 700ms ease-out forwards;
-}
-.animate-fade-up-delay-1 { animation-delay: 120ms; }
-.animate-fade-up-delay-2 { animation-delay: 240ms; }
-.animate-fade-up-delay-3 { animation-delay: 360ms; }
-.animate-subtle-float { animation: subtle-float 8s ease-in-out infinite; }
 
 /* Page transitions: only active from sm and above */
-@media (min-width: 640px) {
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
   .page-enter {
     opacity: 0;
     transform: translateY(8px);
@@ -82,98 +381,294 @@ body {
   to { opacity: 1; transform: none; }
 }
 
-/* Utilities for Netflix vibe */
-.btn-accent {
-  background-color: var(--accent);
-  color: white;
-}
-.btn-accent:hover { filter: brightness(1.1); }
-.text-accent { color: var(--accent); }
-.border-accent { border-color: var(--accent); }
-
-/* Highlights and shaded edges echo the red sculpture's bevels. */
-.accent-relief-text {
-  color: #fa2516;
-  background: linear-gradient(165deg, #ffb3a4 0%, #ff5140 24%, #fa2516 52%, #c41710 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 0 #8c100c) drop-shadow(0 3px 0 #590a08) drop-shadow(0 7px 14px #fa251629);
-}
-.accent-relief-surface {
-  background: linear-gradient(165deg, #ff6652 0%, #e62919 38%, #b51610 100%);
-  border: 1px solid #ff776266;
-  box-shadow: inset 0 1px 1px #ffc0aa99, inset 0 -2px 2px #6b090a99, 0 3px 0 #650d09, 0 9px 26px #fa251630;
-  text-shadow: 0 1px 2px #700a08;
-}
-button.accent-relief-surface:hover { filter: brightness(1.1); }
-button.accent-relief-surface:active { transform: translateY(1px); }
-.accent-relief-badge {
-  background-image: linear-gradient(160deg, #ff665220, #a8111025);
-  box-shadow: inset 0 1px 0 #ff9d7a33, inset 0 -1px 0 #650d0966, 0 2px 5px #0004;
-}
-
-/* Experience cards: a layered slab whose content floats at different depths. */
-.experience-perspective { perspective: 1100px; }
-.experience-tilt {
-  position: relative;
-  transform-style: preserve-3d;
-  transform: translateY(var(--lift, 0px)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  will-change: transform;
-}
-.experience-card { position: relative; transform-style: preserve-3d; border-radius: 1rem; }
-.experience-card-face,
-.experience-card-edge,
-.experience-card-shadow { position: absolute; inset: 0; border-radius: 1rem; pointer-events: none; }
-.experience-card-face {
-  border: 1px solid #ffffff14;
-  background:
-    radial-gradient(120% 80% at 0% 0%, #fa25160f, transparent 55%),
-    linear-gradient(160deg, #ffffff0d, #ffffff04 45%, #00000033);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 #ffffff14, inset 0 -1px 0 #0000004d;
-  transition: border-color 300ms ease;
-}
-.experience-card:hover .experience-card-face { border-color: #ff514033; }
-/* The slab's side: a darker plate pushed back so tilting reveals its thickness. */
-.experience-card-edge {
-  transform: translateZ(-14px);
-  background: linear-gradient(160deg, #3a0805, #160303 60%, #0b0101);
-  border: 1px solid #ff51402e;
-  box-shadow: 0 0 0 1px #00000080;
-}
-.experience-card-shadow {
-  transform: translateZ(-60px) translateY(18px) scale(0.94);
-  background: #000;
-  filter: blur(26px);
-  opacity: calc(0.45 + var(--shine, 0) * 0.25);
-}
-.experience-card-content { position: relative; transform-style: preserve-3d; }
-.experience-depth-high { transform: translateZ(34px); }
-.experience-depth-mid { transform: translateZ(22px); }
-.experience-depth-low { transform: translateZ(12px); }
-.experience-glare {
-  position: absolute;
-  inset: 0;
-  border-radius: 1rem;
-  pointer-events: none;
-  transform: translateZ(1px);
-  opacity: var(--shine, 0);
-  mix-blend-mode: screen;
-  background:
-    radial-gradient(circle at var(--light-x, 50%) var(--light-y, 50%), #ffc2b326, transparent 45%),
-    linear-gradient(calc(110deg + var(--tilt-y, 0deg) * 4), transparent 35%, #ffffff0d 50%, transparent 65%);
-  box-shadow: inset 0 1px 0 #ffb9a740;
-}
-@media (prefers-reduced-motion: reduce), (hover: none) {
-  .experience-tilt { transform: none; will-change: auto; }
-  .experience-glare { display: none; }
-  .experience-depth-high, .experience-depth-mid, .experience-depth-low { transform: none; }
-}
-
-
 @keyframes cookie-in {
   from { opacity: 0; transform: translateY(24px) scale(0.97); }
   to { opacity: 1; transform: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Interface plein écran façon Neural Nexus
+══════════════════════════════════════════════════════════════════════════ */
+html:has(.nexus-app),
+body:has(.nexus-app) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+
+/* Scène : glisser pour tourner (curseur grab), pointeur sur un nœud. */
+.nexus-stage { touch-action: none; cursor: grab; }
+.nexus-stage[data-cursor="grabbing"] { cursor: grabbing; }
+.nexus-stage[data-cursor="pointer"] { cursor: pointer; }
+.nexus-stage canvas { display: block; }
+
+@layer components {
+  .nx-top {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    left: 16px;
+    right: 16px;
+    z-index: 30;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .nx-top > * { pointer-events: auto; }
+  .nx-brand { padding: 10px 14px; }
+  .nx-stats { display: flex; gap: 12px; margin-top: 4px; font-size: 12px; color: var(--dim); }
+  .nx-stats b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .nx-search { position: relative; flex: 1 1 300px; max-width: 440px; min-width: 220px; }
+  .nx-field { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 44px; }
+  .nx-field:focus-within { border-color: var(--rim-hot); }
+  .nx-field svg { width: 17px; height: 17px; flex: none; color: var(--dim); }
+  .nx-field input { flex: 1; align-self: stretch; min-width: 0; background: none; border: 0; outline: none; color: var(--ink); font: inherit; font-size: 14px; }
+  .nx-field input::placeholder { color: var(--faint); }
+  .nx-field input::-webkit-search-cancel-button { filter: invert(0.7); }
+  .nx-drop { position: absolute; left: 0; right: 0; top: 100%; margin-top: 6px; padding: 6px; max-height: 50vh; overflow: auto; list-style: none; }
+  .nx-drop li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .nx-drop li[data-on] { background: color-mix(in oklab, var(--dot, var(--accent)) 12%, transparent); }
+  .nx-drop .nx-g { margin-left: auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--faint); }
+  .nx-drop .nx-none { color: var(--dim); cursor: default; }
+  .nx-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--dot, var(--chip)); box-shadow: 0 0 10px var(--dot, var(--chip)); }
+
+  .nx-tools { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; justify-content: flex-end; }
+  .nx-ibtn {
+    height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .nx-ibtn.glass:hover { border-color: var(--rim-hot); }
+  .nx-ibtn svg { width: 17px; height: 17px; flex: none; }
+
+  .nx-hint {
+    position: fixed;
+    left: 16px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+    z-index: 20;
+    font-size: 12px;
+    color: var(--faint);
+    pointer-events: none;
+  }
+
+  .nx-dock {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+    z-index: 30;
+    max-width: calc(100% - 32px);
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nx-dock::-webkit-scrollbar { display: none; }
+  .nx-chip { display: flex; align-items: center; flex: none; border-radius: 10px; border: 1px solid transparent; transition: border-color 250ms ease, background-color 250ms ease, opacity 250ms ease; }
+  .nx-chip[data-off] { opacity: 0.42; }
+  .nx-chip[data-active] {
+    border-color: color-mix(in oklab, var(--chip) 60%, transparent);
+    background: color-mix(in oklab, var(--chip) 10%, transparent);
+    box-shadow: 0 0 18px -6px var(--chip);
+  }
+  .nx-go { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 7px 4px 7px 12px; font-size: 13px; white-space: nowrap; cursor: pointer; color: var(--ink); }
+  .nx-n { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .nx-eye { display: flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; color: var(--dim); cursor: pointer; }
+  .nx-eye:hover { color: var(--ink); }
+  .nx-eye svg { width: 15px; height: 15px; }
+
+  .nx-toast {
+    position: fixed;
+    /* Centré sans `transform` (que l'animation d'entrée anime) et sur toute la largeur disponible. */
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
+    z-index: 70;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  /* Bandeau cookies affiché (première visite) : le toast passe en haut, sous la barre, pour ne pas le recouvrir. */
+  body:has(.nx-cookie-banner) .nx-toast {
+    bottom: auto;
+    top: calc(var(--nx-top, 110px) + 8px);
+  }
+  @media (max-width: 360px) {
+    .nx-toast { padding: 8px 12px; font-size: 12.5px; line-height: 1.35; }
+  }
+
+  .nx-modal {
+    width: min(560px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    color: var(--ink);
+  }
+  .nx-modal::backdrop { background: rgba(0, 2, 8, 0.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-toast { animation: nexus-panel-up 320ms cubic-bezier(.2, .8, .2, 1); }
+  .nx-modal[open] { animation: nexus-panel-up 320ms cubic-bezier(.2, .8, .2, 1); }
+}
+
+/* Panneau de détail placé d'après l'interface mesurée (--nx-top : bas de la barre du haut,
+   --nx-dock : hauteur réservée au dock). Il ne recouvre jamais la barre ni la recherche. */
+.nx-panel-pos {
+  /* 28 px : laisse le bord droit à l'indicateur du voyage. */
+  right: 28px;
+  width: min(400px, calc(100% - 32px));
+  top: calc(var(--nx-top, 84px) + 10px);
+  bottom: calc(var(--nx-dock, 70px) + 6px);
+}
+@media (max-width: 767px) {
+  /* Feuille basse au-dessus du dock : 56 % de l'écran au plus, et toujours au moins 120 px
+     libres sous la barre du haut pour y cadrer le nœud. */
+  .nx-panel-pos {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: calc(var(--nx-dock, 70px) + 6px);
+    top: max(calc(var(--nx-top, 120px) + 128px), calc(44dvh - var(--nx-dock, 70px) - 6px));
+  }
+}
+/* Écrans très bas (paysage mobile) : en-tête du panneau compact. */
+@media (max-height: 500px) {
+  .nx-panel-head { padding-top: 8px; padding-bottom: 8px; }
+  /* Le badge est dans un conteneur avec la navigation d'étapes : on ne masque que le badge. */
+  .nx-panel-head .pill { display: none; }
+  .nx-panel-head h2 { margin-top: 0; font-size: 1.05rem; }
+}
+
+@media (max-width: 1180px) { .nx-t { display: none; } }
+@media (max-width: 767px) {
+  .nx-top { flex-wrap: wrap; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; right: 10px; gap: 8px; }
+  .nx-search { order: 3; flex: 1 1 100%; max-width: none; min-width: 0; }
+  .nx-hint { display: none; }
+  .nx-brand { padding: 7px 11px; }
+  .nx-stats { gap: 8px; font-size: 11px; }
+  .nx-tools { gap: 6px; flex-wrap: nowrap; }
+  .nx-ibtn { height: 40px; min-width: 40px; padding: 0 10px; }
+  .nx-dock { max-width: calc(100% - 20px); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); scroll-snap-type: x proximity; }
+  .nx-chip { scroll-snap-align: start; }
+  .nx-go { gap: 6px; padding-left: 10px; font-size: 12.5px; }
+}
+@media (max-width: 380px) { .nx-stats span:last-child { display: none; } }
+/* Très petits écrans : marque réduite pour tenir sur une ligne avec les outils (barre sur 2 lignes). */
+@media (max-width: 360px) {
+  .nx-top { gap: 6px; }
+  .nx-brand { padding: 6px 8px; min-width: 0; flex: 1 1 0; }
+  .nx-brand > button > span:first-child { font-size: 13px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nx-brand .nx-sub, .nx-stats { display: none; }
+  .nx-tools { gap: 4px; flex: none; }
+}
+
+/* Le champ de recherche signale déjà le focus par sa bordure. */
+.nx-field input:focus-visible { outline: none; }
+
+/* ── Voyage : indicateur d'étapes et commandes du panneau ─────────────── */
+@layer components {
+  .nx-journey {
+    position: fixed;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 35;
+  }
+  .nx-journey ol { display: flex; flex-direction: column; gap: 0; list-style: none; margin: 0; padding: 0; }
+  .nx-journey-compact { display: none; }
+  /* Zone cliquable de 24 × 24 px, pastille visuelle de 6 px. */
+  .nx-journey button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+  }
+  .nx-journey button span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--step) 45%, transparent);
+    transition: transform 250ms ease, background-color 250ms ease, box-shadow 250ms ease;
+  }
+  .nx-journey button:hover span { background: var(--step); }
+  .nx-journey button[aria-current="step"] span {
+    background: var(--step);
+    box-shadow: 0 0 10px var(--step);
+    transform: scale(1.6);
+  }
+
+  .nx-steps { display: flex; align-items: center; gap: 2px; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .nx-steps button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+  .nx-steps button:hover:not(:disabled) { background: color-mix(in oklab, var(--accent) 14%, transparent); color: var(--accent); }
+  .nx-steps button:disabled { opacity: 0.3; cursor: default; }
+  .nx-steps svg { width: 16px; height: 16px; }
+}
+@media (max-width: 767px) {
+  /* Mobile : rangée horizontale au-dessus du dock, masquée quand la feuille est ouverte
+     (elle porte alors les boutons précédent / suivant). */
+  .nx-journey {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: calc(var(--nx-dock, 70px) + 4px);
+    transform: translateX(-50%);
+  }
+  .nx-journey[data-panel] { display: none; }
+  /* 10 pastilles de 40 px ne tiennent pas sur 320-375 px : commande compacte
+     précédent / progression / suivant, cibles de 40 × 40 px. */
+  .nx-journey ol { display: none; }
+  .nx-journey-compact { display: flex; align-items: center; gap: 4px; padding: 0 2px; }
+  .nx-journey-compact > button { width: 40px; height: 40px; border-radius: 10px; color: var(--ink); }
+  .nx-journey-compact > button:disabled { opacity: 0.3; }
+  .nx-journey-compact svg { width: 16px; height: 16px; }
+  .nx-journey-dots { display: flex; align-items: center; gap: 6px; }
+  .nx-journey-dots > span { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in oklab, var(--step) 45%, transparent); }
+  .nx-journey-dots > span[data-on] { background: var(--step); box-shadow: 0 0 10px var(--step); transform: scale(1.5); }
+  .nx-steps button { width: 40px; height: 40px; }
+  /* Première visite : le bandeau cookies occupe cette zone. */
+  body:has(.nx-cookie-banner) .nx-journey { display: none; }
+  /* Toast au-dessus de l'indicateur quand celui-ci est affiché. */
+  body:not(:has(.nx-cookie-banner)):has(.nx-journey:not([data-panel])) .nx-toast {
+    bottom: calc(var(--nx-dock, 70px) + 52px);
+  }
+}
+
+/* Paysage sur petit téléphone (largeur < 768, hauteur ≤ 420) : barre du haut sur une ligne
+   et panneau latéral à droite, pour garder titre, navigation et contenu lisibles. */
+@media (max-width: 767px) and (max-height: 420px) {
+  .nx-top { flex-wrap: nowrap; }
+  .nx-search { order: 0; flex: 1 1 140px; min-width: 110px; }
+  .nx-brand { padding: 6px 10px; }
+  .nx-brand .nx-sub, .nx-stats { display: none; }
+  .nx-panel-pos {
+    left: auto;
+    right: 8px;
+    width: min(340px, 54%);
+    top: calc(var(--nx-top, 60px) + 8px);
+    bottom: calc(var(--nx-dock, 70px) + 6px);
+  }
 }

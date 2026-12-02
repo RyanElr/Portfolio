@@ -1,5 +1,52 @@
 [
   {
+    "id": "proj-skf",
+    "titre": "SKF Étanchéité",
+    "sousTitre": "Site vitrine et CMS sur mesure",
+    "description": "Site public de SKF Étanchéité (étanchéité, bardage, couverture) : maquette 3D interactive du bâtiment, modélisée dans Blender et animée en Three.js, pages services, réalisations et SK Assistance, carte des zones d'intervention, CMS d'administration (pages, photos, CSS/HTML personnalisés), mesure d'audience avec consentement et déploiement automatique sur VPS OVH.",
+    "image": "/img/projects/skf-etancheite-maquette-3d.jpg",
+    "images": [
+      "/img/projects/skf-etancheite-maquette-3d.jpg",
+      "/img/projects/skf-etancheite-accueil.jpg",
+      "/img/projects/skf-etancheite-realisations.jpg",
+      "/img/projects/skf-etancheite-sk-assistance.jpg"
+    ],
+    "tech": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Three.js",
+      "GSAP",
+      "Tailwind CSS",
+      "Prisma",
+      "Zod",
+      "Blender",
+      "GitHub Actions"
+    ],
+    "experience": "exp-0"
+  },
+  {
+    "id": "proj-skevent",
+    "titre": "SK Assistance Event",
+    "sousTitre": "Invitations à l'inauguration SKF × SK Assistance",
+    "description": "Plateforme d'invitations pour l'inauguration de SKF Étanchéité et la présentation de SK Assistance (12 novembre 2026) : invitations personnelles par e-mail, réponse des invités par code, relances planifiées, liste du jour J, journal d'activité, administration sécurisée (MFA) et déploiement automatique sur VPS OVH.",
+    "image": "/img/projects/skassistance-event-connexion.jpg",
+    "images": [
+      "/img/projects/skassistance-event-connexion.jpg",
+      "/img/projects/skassistance-event-invitation.jpg"
+    ],
+    "tech": [
+      "Next.js",
+      "React",
+      "MongoDB",
+      "Nodemailer",
+      "EJS",
+      "GitHub Actions",
+      "MFA"
+    ],
+    "experience": "exp-0"
+  },
+  {
     "id": "proj-1",
     "titre": "Planner",
     "sousTitre": "Application de planning pour streamers",

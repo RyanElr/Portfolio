@@ -1,5 +1,7 @@
 "use client";
 
+import { selectNexus } from "@/lib/nexusSignal";
+
 export type Experience = {
   id: string;
   poste: string;
@@ -13,47 +15,65 @@ export type Experience = {
 
 export default function ExperienceCard({ exp }: { exp: Experience }) {
   return (
-    <article className="experience-card group">
-      {/* Thickness and ground shadow sit behind the face in 3D space */}
-      <div className="experience-card-shadow" aria-hidden="true" />
-      <div className="experience-card-edge" aria-hidden="true" />
+    // Un clic (ou Entrée / Espace) ouvre le panneau de détail et fait voler la caméra vers le nœud.
+    <article
+      className="experience-card group cursor-pointer"
+      role="button"
+      tabIndex={0}
+      aria-label={`Voir le détail : ${exp.poste} chez ${exp.entreprise}`}
+      onClick={() => {
+        // Pas d'ouverture si l'utilisateur sélectionne du texte dans la carte.
+        if (window.getSelection()?.toString()) return;
+        selectNexus(exp.id);
+      }}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectNexus(exp.id);
+        }
+      }}
+    >
       <div className="experience-card-face" aria-hidden="true" />
 
       <div className="experience-card-content p-5 sm:p-6">
-        {/* Header row */}
-        <div className="experience-depth-high flex items-start justify-between gap-3">
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full accent-relief-badge bg-ember-400/10 border border-ember-400/25 px-2.5 py-0.5 text-[10px] font-medium text-ember-300 tracking-wide uppercase">
-                {exp.entreprise}
-              </span>
-              <span className="text-[10px] text-foreground/40 font-mono">
-                {formatDate(exp.debut)} → {formatDate(exp.fin)}
-              </span>
-            </div>
-            <h3 className="mt-2 text-lg font-bold tracking-tight text-white/95">
-              {exp.poste}
-            </h3>
+        <div className="experience-depth-high">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="pill pill-hot text-[10px] font-medium uppercase tracking-[0.18em] text-accent">
+              <span className="led" aria-hidden="true" />
+              {exp.entreprise}
+            </span>
+            <span className="font-mono text-[10px] text-faint">
+              {formatDate(exp.debut)} → {formatDate(exp.fin)}
+            </span>
+          </div>
+          <div className="mt-3 flex items-start justify-between gap-3">
+            <h3 className="text-lg font-semibold tracking-tight text-ink sm:text-xl">{exp.poste}</h3>
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] border border-rim text-dim transition-colors duration-300 group-hover:border-accent/60 group-hover:text-accent"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                <path d="M7 17 17 7M8 7h9v9" />
+              </svg>
+            </span>
           </div>
         </div>
 
-        {/* Missions */}
         <ul className="experience-depth-low mt-4 space-y-2">
           {exp.missions.map((m, i) => (
-            <li key={i} className="flex items-start gap-2.5 text-sm text-foreground/75 leading-relaxed">
-              <span className="mt-1.5 h-1 w-1 rounded-full bg-ember-400/60 flex-shrink-0" />
+            <li key={i} className="flex items-start gap-2.5 text-sm font-light leading-relaxed text-[#CFE0F2]">
+              <span className="mt-[0.55rem] h-1 w-1 flex-shrink-0 rounded-full bg-accent shadow-[0_0_8px_var(--accent)]" aria-hidden="true" />
               {m}
             </li>
           ))}
         </ul>
 
-        {/* Tech stack */}
         <div className="experience-depth-mid mt-4 flex flex-wrap gap-1.5">
           {exp.tech.map((t) => (
             <span
               key={t}
-              className="text-[11px] rounded-lg px-2.5 py-1 bg-white/5 border border-white/8 text-foreground/60
-                         transition-all duration-200 hover:border-ember-400/30 hover:text-ember-200 hover:bg-ember-400/5 cursor-default"
+              className="pill cursor-default text-[11px] text-dim transition-colors duration-200 hover:border-accent/50 hover:text-ink"
             >
               {t}
             </span>

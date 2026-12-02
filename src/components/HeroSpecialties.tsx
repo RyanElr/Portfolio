@@ -1,23 +1,29 @@
 "use client";
 
-import type { PointerEvent } from "react";
+import ExperienceTilt from "@/components/ExperienceTilt";
 import styles from "./HeroSpecialties.module.css";
 
+const ITEMS = [
+  { title: "Interfaces 3D", subtitle: "& animations", icon: "◇", tone: "cyan" },
+  { title: "Front & back", subtitle: "modernes", icon: "</>", tone: "violet" },
+] as const;
+
 export default function HeroSpecialties() {
-  const tilt = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "touch" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--rx", `${(0.5 - (event.clientY-rect.top)/rect.height)*14}deg`);
-    event.currentTarget.style.setProperty("--ry", `${((event.clientX-rect.left)/rect.width-0.5)*18}deg`);
-  };
-  return <div className={styles.row}>
-    {[{ title: "Interfaces 3D", subtitle: "& animations", icon: "◇" }, { title: "Front & back", subtitle: "modernes", icon: "</>" }].map((item,i)=><div key={item.title} className={styles.stage} onPointerMove={tilt} onPointerLeave={e=>{e.currentTarget.style.removeProperty("--rx");e.currentTarget.style.removeProperty("--ry");}}>
-      <div className={`${styles.plaque} ${i ? styles.dark : ""}`}>
-        <span className={styles.edge} aria-hidden="true" />
-        <span className={styles.icon} aria-hidden="true">{item.icon}</span>
-        <span className={styles.copy}><strong>{item.title}</strong><span>{item.subtitle}</span></span>
-        <span className={styles.reflection} aria-hidden="true" />
-      </div>
-    </div>)}
-  </div>;
+  return (
+    <div className={styles.row}>
+      {ITEMS.map((item) => (
+        <ExperienceTilt key={item.title} className={styles.stage} maxX={10} maxY={14} lift={4}>
+          <div className={styles.plaque} data-tone={item.tone}>
+            {/* Le verre est un calque séparé : un flou d'arrière-plan sur le parent aplatirait la profondeur 3D. */}
+            <span className={`glass-strong ${styles.face}`} aria-hidden="true" />
+            <span className={styles.icon} aria-hidden="true">{item.icon}</span>
+            <span className={styles.copy}>
+              <strong>{item.title}</strong>
+              <span>{item.subtitle}</span>
+            </span>
+          </div>
+        </ExperienceTilt>
+      ))}
+    </div>
+  );
 }

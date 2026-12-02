@@ -25,6 +25,7 @@ export default function ExperienceRail() {
     let frame = 0;
     let previous = -1;
     let exploded = false;
+    let disposed = false;
     let explosion: gsap.core.Timeline | null = null;
     const reset = () => {
       explosion?.kill();
@@ -36,6 +37,8 @@ export default function ExperienceRail() {
     };
     const render = () => {
       frame = 0;
+      // Un rappel tardif (polices chargées) peut arriver après le démontage.
+      if (disposed) return;
       const rect = node.getBoundingClientRect();
       // The character follows a reading line through the experience cards.
       const distance = Math.max(1, rect.height - 32);
@@ -83,6 +86,7 @@ export default function ExperienceRail() {
     motion.addEventListener("change", change);
     render();
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
       explosion?.kill();
       observer.disconnect();

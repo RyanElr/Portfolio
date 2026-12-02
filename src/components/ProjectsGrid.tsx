@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import gsap from "gsap";
 
 import getLogoSrc from "@/app/utils/fonction";
+import ExperienceTilt from "@/components/ExperienceTilt";
+import GsapReveal from "@/components/GsapReveal";
+import { selectNexus, setNexusFocus } from "@/lib/nexusSignal";
 
 export type Project = {
   id: string;
@@ -17,133 +18,87 @@ export type Project = {
   tech?: string[];
 };
 
-export default function ProjectsGrid({
-  projects,
-  onRevealProject,
-}: {
-  projects: Project[];
-  onRevealProject?: (project: Project, originRect: DOMRect) => void;
-}) {
+export default function ProjectsGrid({ projects }: { projects: Project[] }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 auto-rows-fr">
-      {projects.map((p) => (
-        <ProjectTile
-          key={p.id}
-          project={p}
-          onReveal={onRevealProject}
-        />
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 auto-rows-fr">
+      {projects.map((p, i) => (
+        <GsapReveal key={p.id} delay={(i % 2) * 0.12} y={50} rotateX={-16} className="h-full">
+          <ProjectTile project={p} />
+        </GsapReveal>
       ))}
     </div>
   );
 }
 
-function ProjectTile({
-  project,
-  onReveal,
-}: {
-  project: Project;
-  onReveal?: (project: Project, originRect: DOMRect) => void;
-}) {
-  const [percent, setPercent] = useState(0);
-  const articleRef = useRef<HTMLElement | null>(null);
-  const barRef = useRef<HTMLDivElement | null>(null);
-  const tweenRef = useRef<gsap.core.Tween | null>(null);
-
-  useEffect(() => {
-    return () => { tweenRef.current?.kill(); };
-  }, []);
-
-  const startLoading = () => {
-    if (!barRef.current) return;
-
-    tweenRef.current?.kill();
-    const progress = { value: 0 };
-    setPercent(0);
-    gsap.set(barRef.current, { scaleX: 0, transformOrigin: "left center" });
-
-    tweenRef.current = gsap.to(progress, {
-      value: 100,
-      duration: 2,
-      ease: "none",
-      onUpdate: () => {
-        setPercent(Math.round(progress.value));
-        if (barRef.current) {
-          gsap.set(barRef.current, { scaleX: progress.value / 100 });
-        }
-      },
-      onComplete: () => {
-        setPercent(100);
-        if (articleRef.current && onReveal) {
-          onReveal(project, articleRef.current.getBoundingClientRect());
-        }
-      },
-    });
-  };
-
-  const stopLoading = () => {
-    tweenRef.current?.kill();
-    tweenRef.current = null;
-    setPercent(0);
-    if (barRef.current) {
-      gsap.to(barRef.current, {
-        scaleX: 0,
-        duration: 0.3,
-        ease: "power2.out",
-      });
-    }
-  };
+/** Tuile projet : un clic (ou Entrée / Espace) ouvre le panneau de détail et fait voler la caméra vers le nœud. */
+function ProjectTile({ project }: { project: Project }) {
+  const open = () => selectNexus(project.id);
 
   return (
-    <article
-      ref={articleRef}
-      className="group relative overflow-hidden rounded-2xl border border-white/10 bg-black/50 backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-1 hover:border-ember-400/30 hover:shadow-[0_20px_60px_rgba(0,0,0,0.6)] cursor-pointer"
-      role="button"
-      tabIndex={0}
-      aria-label={`Découvrir ${project.titre}`}
-      onClick={() => { tweenRef.current?.kill(); setPercent(100); if (articleRef.current) onReveal?.(project, articleRef.current.getBoundingClientRect()); }}
-      onKeyDown={event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          tweenRef.current?.kill();
-          setPercent(100);
-          if (articleRef.current) onReveal?.(project, articleRef.current.getBoundingClientRect());
-        }
-      }}
-      onMouseEnter={startLoading}
-      onMouseLeave={stopLoading}
-    >
-      {/* Image only */}
-      <div className="relative overflow-hidden" style={{ aspectRatio: "16/10" }}>
-        {project.image ? (
-          <Image
-            src={getLogoSrc(project.image, "=w1600")}
-            alt={project.titre}
-            fill
-            sizes="(max-width: 639px) calc(100vw - 42px), (max-width: 767px) calc((100vw - 68px) / 2), (max-width: 1215px) calc((100vw - 92px) / 2), 562px"
-            className="object-contain object-center"
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/5 text-foreground/30 text-sm">
-            Aucune image
-          </div>
-        )}
-
-        {/* Dark gradient overlay on hover */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-        {/* Loading bar overlay (on hover) */}
-        <div className="absolute inset-x-0 bottom-0 px-4 pb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-          <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
-            <div
-              ref={barRef}
-              className="h-full w-full bg-gradient-to-r from-ember-400 via-ember-300 to-ember-200 scale-x-0 origin-left"
+    <ExperienceTilt maxX={6} maxY={8} lift={6} className="h-full" surfaceClassName="h-full rounded-[14px]">
+      <article
+        className="group glass glass-hover relative flex h-full cursor-pointer flex-col overflow-hidden bg-[rgba(6,10,24,0.92)]"
+        role="button"
+        tabIndex={0}
+        aria-label={`Voir le détail du projet ${project.titre}`}
+        onClick={open}
+        onKeyDown={event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            open();
+          }
+        }}
+        onMouseEnter={() => setNexusFocus(project.id)}
+        onMouseLeave={() => setNexusFocus(null)}
+        onFocus={() => setNexusFocus(project.id)}
+        onBlur={() => setNexusFocus(null)}
+      >
+        <div className="relative overflow-hidden bg-void/60" style={{ aspectRatio: "16/10" }}>
+          {project.image ? (
+            <Image
+              src={getLogoSrc(project.image, "=w1600")}
+              alt={project.titre}
+              fill
+              sizes="(max-width: 639px) calc(100vw - 42px), (max-width: 767px) calc((100vw - 68px) / 2), (max-width: 1215px) calc((100vw - 92px) / 2), 562px"
+              className="object-contain object-center transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             />
-          </div>
-          <div className="mt-1 text-[10px] text-ember-200/80 text-right font-mono">
-            {percent}%
-          </div>
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-sm text-faint">
+              Aucune image
+            </div>
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void/80 via-void/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+          {/* Filet lumineux à la couleur de la section */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-transparent via-accent to-transparent transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none" />
         </div>
-      </div>
-    </article>
+
+        <div className="flex flex-1 flex-col gap-2 border-t border-rim p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold tracking-tight text-ink sm:text-lg">{project.titre}</h3>
+              {project.sousTitre && <p className="mt-0.5 text-xs font-light text-dim sm:text-sm">{project.sousTitre}</p>}
+            </div>
+            <span
+              aria-hidden="true"
+              className="mt-1 flex h-8 w-8 flex-none items-center justify-center rounded-[10px] border border-rim text-dim transition-colors duration-300 group-hover:border-accent/60 group-hover:text-accent"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                <path d="M7 17 17 7M8 7h9v9" />
+              </svg>
+            </span>
+          </div>
+          {project.tech && project.tech.length > 0 && (
+            <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
+              {project.tech.slice(0, 5).map((t) => (
+                <span key={t} className="pill text-[10.5px] text-dim">{t}</span>
+              ))}
+              {project.tech.length > 5 && (
+                <span className="pill text-[10.5px] text-faint">+{project.tech.length - 5}</span>
+              )}
+            </div>
+          )}
+        </div>
+      </article>
+    </ExperienceTilt>
   );
 }

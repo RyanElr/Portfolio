@@ -1,4 +1,4 @@
-/* Pinned stage: the track's height is the scroll distance, the stage stays on screen. */
+/* Scène épinglée : la hauteur du rail donne la distance de défilement, la scène reste à l'écran. */
 .track { position: relative; }
 .stage {
   position: sticky;
@@ -10,10 +10,12 @@
   -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent);
   mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent);
 }
-.scene { position: absolute; inset: 0; transform-style: preserve-3d; }
+/* En preserve-3d, ce plan captait les clics devant la carte active : seules les cartes
+   (pointer-events réglé en ligne selon la carte active) reçoivent le pointeur. */
+.scene { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
 .card {
   position: absolute;
-  /* Centred in the band between the counter and the progress steps. */
+  /* Centrée dans la bande entre le compteur et les étapes de progression. */
   top: calc(var(--hud-top) + (100% - var(--hud-top) - var(--hud-bottom)) / 2);
   left: 50%;
   width: min(100% - 2rem, 46rem);
@@ -21,7 +23,7 @@
   will-change: transform, opacity, filter;
 }
 
-/* Synthwave floor scrolling toward the viewer as the deck advances. */
+/* Sol en grille néon qui défile vers le spectateur quand le deck avance. */
 .grid {
   position: absolute;
   left: -40%;
@@ -31,8 +33,8 @@
   transform: perspective(520px) rotateX(72deg);
   transform-origin: 50% 100%;
   background-image:
-    linear-gradient(#fa251640 1px, transparent 1px),
-    linear-gradient(90deg, #fa251633 1px, transparent 1px);
+    linear-gradient(color-mix(in oklab, var(--accent) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(157, 107, 255, 0.2) 1px, transparent 1px);
   background-size: 64px 64px;
   background-position: 50% var(--grid-shift, 0px);
   -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%);
@@ -44,8 +46,8 @@
   position: absolute;
   inset: auto 0 100% 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #ff5140, transparent);
-  box-shadow: 0 0 30px 6px #fa251666;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--violet), var(--magenta), transparent);
+  box-shadow: 0 0 30px 6px color-mix(in oklab, var(--accent) 35%, transparent);
 }
 
 .hud {
@@ -60,24 +62,27 @@
   pointer-events: none;
   z-index: 2;
 }
-.counter { display: flex; align-items: baseline; gap: 0.5rem; font-family: var(--font-mono, ui-monospace, monospace); }
+.counter { display: flex; align-items: baseline; gap: 0.5rem; font-family: var(--font-geist-mono), ui-monospace, monospace; }
 .index {
   font-size: clamp(3rem, 7vw, 5.5rem);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 0.9;
   letter-spacing: -0.04em;
   color: transparent;
-  -webkit-text-stroke: 1.5px #ff5140;
-  text-shadow: 0 0 28px #fa251655;
-  animation: index-in 600ms cubic-bezier(.2,.8,.2,1);
+  -webkit-text-stroke: 1.5px var(--accent);
+  text-shadow: 0 0 28px color-mix(in oklab, var(--accent) 45%, transparent);
+  animation: index-in 600ms cubic-bezier(.2, .8, .2, 1);
 }
-.total { font-size: 0.85rem; color: #ffffff59; }
+.total { font-size: 0.85rem; color: var(--faint); }
 .company {
   font-size: 0.7rem;
   letter-spacing: 0.35em;
   text-transform: uppercase;
-  color: #ff8374;
-  animation: company-in 700ms cubic-bezier(.2,.8,.2,1);
+  background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 45%, #ffffff));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: company-in 700ms cubic-bezier(.2, .8, .2, 1);
 }
 
 .progress {
@@ -89,21 +94,22 @@
   transform: translateX(-50%);
   z-index: 2;
 }
-.step, .stepOn { width: 2.5rem; height: 3px; border-radius: 3px; background: #ffffff1f; transition: background 400ms ease, box-shadow 400ms ease; }
-.stepOn { background: #ff5140; box-shadow: 0 0 12px #fa2516aa; }
+.step, .stepOn { width: 2.5rem; height: 3px; border-radius: 3px; background: rgba(130, 190, 255, 0.16); transition: background 400ms ease, box-shadow 400ms ease; }
+.stepOn { background: linear-gradient(90deg, var(--accent), var(--violet)); box-shadow: 0 0 12px color-mix(in oklab, var(--accent) 70%, transparent); }
 
 .hint {
   position: absolute;
   right: 0;
   bottom: 1.4rem;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 0.65rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: #ffffff66;
+  color: var(--faint);
   animation: hint-bob 1.8s ease-in-out infinite;
   transition: opacity 400ms ease;
 }
-.hint::after { content: " ↓"; color: #ff5140; }
+.hint::after { content: " ↓"; color: var(--accent); }
 .hint[data-hidden="true"] { opacity: 0; }
 
 @keyframes index-in {
@@ -116,11 +122,12 @@
 }
 @keyframes hint-bob { 50% { transform: translateY(4px); } }
 
-/* In the deck the warp and sculpture pass behind the cards, so the face needs more body to stay readable. */
+/* Dans le deck, la constellation passe derrière : la face demande plus de corps pour rester lisible. */
 .card :global(.experience-card-face) {
   background:
-    radial-gradient(120% 80% at 0% 0%, #fa25161f, transparent 55%),
-    linear-gradient(160deg, #1d0807f2, #0c0404f5 55%, #070202fa);
-  border-color: #ff514033;
-  box-shadow: inset 0 1px 0 #ffb9a72e, inset 0 -1px 0 #0000004d, 0 0 60px #fa25161a;
+    radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, rgba(157, 107, 255, 0.12), transparent 60%),
+    rgba(5, 9, 22, 0.97);
+  border-color: color-mix(in oklab, var(--accent) 22%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 60px color-mix(in oklab, var(--accent) 8%, transparent), 0 30px 80px -30px rgba(0, 0, 0, 0.9);
 }
